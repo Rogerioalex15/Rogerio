@@ -1,0 +1,221 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Catch-all deny default safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+    
+    // Core authentications and assertions helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function emailVerified() {
+      return request.auth.token.email_verified == true;
+    }
+    
+    // Real role lookup from /admins profile or the bootstrapped Studio Larissa owner
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == "radioitajubacomercial@gmail.com"
+      );
+    }
+    
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    
+    function incoming() {
+      return request.resource.data;
+    }
+    
+    function existing() {
+      return resource.data;
+    }
+    
+    // Schema specifications & Validations for all entities
+    function isValidUser(u) {
+      return u.id is string && u.id.size() <= 120 &&
+             u.name is string && u.name.size() <= 150 &&
+             u.email is string && u.email.size() <= 150 &&
+             u.role in ['client', 'admin', 'employee'] &&
+             u.status in ['active', 'suspended'];
+    }
+    
+    function isValidClientProfile(c) {
+      return c.id is string && c.id.size() <= 120 &&
+             c.userId is string && c.userId.size() <= 120 &&
+             c.loyaltyPoints is number && c.loyaltyPoints >= 0;
+    }
+
+    function isValidAdminProfile(a) {
+      return a.id is string && a.id.size() <= 120 &&
+             a.userId is string && a.userId.size() <= 120 &&
+             a.accessLevel in ['owner', 'manager', 'support'];
+    }
+
+    function isValidService(s) {
+      return s.id is string && s.id.size() <= 120 &&
+             s.name is string && s.name.size() <= 150 &&
+             s.price is number && s.price >= 0 &&
+             s.category in ['manicure', 'pedicure', 'alongamento', 'blindagem', 'all'] &&
+             s.duration is number && s.duration > 0 &&
+             s.status in ['active', 'inactive'];
+    }
+
+    function isValidAppointment(a) {
+      return a.id is string && a.id.size() <= 120 &&
+             a.userId is string && a.userId.size() <= 120 &&
+             a.userName is string && a.userName.size() <= 150 &&
+             a.userPhone is string && a.userPhone.size() <= 30 &&
+             a.serviceId is string && a.serviceId.size() <= 120 &&
+             a.serviceName is string && a.serviceName.size() <= 150 &&
+             a.price is number && a.price >= 0 &&
+             a.date is string && a.date.size() <= 20 &&
+             a.time is string && a.time.size() <= 10 &&
+             a.status in ['pending', 'confirmed', 'completed', 'cancelled'] &&
+             a.paid is bool;
+    }
+
+    function isValidPayment(p) {
+      return p.id is string && p.id.size() <= 120 &&
+             p.appointmentId is string && p.appointmentId.size() <= 120 &&
+             p.paymentMethod in ['pix', 'card', 'cash'] &&
+             p.amount is number && p.amount >= 0 &&
+             p.status in ['pending', 'approved', 'failed'];
+    }
+
+    function isValidNotification(n) {
+      return n.id is string && n.id.size() <= 120 &&
+             n.userId is string && n.userId.size() <= 120 &&
+             n.title is string && n.title.size() <= 200 &&
+             n.message is string && n.message.size() <= 1000 &&
+             n.type in ['booking', 'payment', 'system', 'promotion'] &&
+             n.read is bool;
+    }
+
+    function isValidChatMessage(m) {
+      return m.id is string && m.id.size() <= 120 &&
+             m.senderId is string && m.senderId.size() <= 120 &&
+             m.recipientId is string && m.recipientId.size() <= 120 &&
+             m.message is string && m.message.size() <= 2000 &&
+             m.read is bool;
+    }
+
+    function isValidReview(r) {
+      return r.id is string && r.id.size() <= 120 &&
+             r.clientId is string && r.clientId.size() <= 120 &&
+             r.userName is string && r.userName.size() <= 150 &&
+             r.serviceName is string && r.serviceName.size() <= 150 &&
+             r.rating is number && r.rating >= 1 && r.rating <= 5 &&
+             r.comment is string && r.comment.size() <= 2000;
+    }
+
+    function isValidCoupon(cp) {
+      return cp.code is string && cp.code.size() <= 50 &&
+             cp.discountType in ['percent', 'fixed'] &&
+             cp.value is number && cp.value >= 0 &&
+             cp.active is bool;
+    }
+
+    // Entities Routes & Assertions
+
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidUser(incoming()) && incoming().role == 'client';
+      allow update: if isSignedIn() && (
+        isAdmin() || (
+          request.auth.uid == userId && 
+          isValidUser(incoming()) && 
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'photoURL', 'lastLogin'])
+        )
+      );
+    }
+
+    match /clients/{clientId} {
+      allow read: if isSignedIn() && (request.auth.uid == clientId || isAdmin());
+      allow create: if isSignedIn() && request.auth.uid == clientId && isValidClientProfile(incoming()) && incoming().loyaltyPoints == 0;
+      allow update: if isSignedIn() && (
+        isAdmin() || (
+          request.auth.uid == clientId && 
+          isValidClientProfile(incoming()) && 
+          incoming().diff(existing()).affectedKeys().hasOnly(['address', 'city', 'state', 'postalCode', 'cpf', 'notes'])
+        )
+      );
+    }
+
+    match /admins/{adminId} {
+      allow read: if isSignedIn() && isAdmin();
+      allow write: if isSignedIn() && (isAdmin() || (request.auth.token.email == "radioitajubacomercial@gmail.com" && request.auth.uid == adminId));
+    }
+
+    match /services/{serviceId} {
+      allow read: if true;
+      allow write: if isSignedIn() && isAdmin() && isValidService(incoming());
+    }
+
+    match /appointments/{appointmentId} {
+      allow get: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidAppointment(incoming()) && incoming().userId == request.auth.uid;
+      allow update: if isSignedIn() && (
+        isAdmin() || (
+          existing().userId == request.auth.uid && 
+          isValidAppointment(incoming()) && 
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes']) && 
+          incoming().status == 'cancelled'
+        )
+      );
+    }
+
+    match /payments/{paymentId} {
+      allow get: if isSignedIn() && (
+        isAdmin() || 
+        get(/databases/$(database)/documents/appointments/$(resource.data.appointmentId)).data.userId == request.auth.uid
+      );
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() && isValidPayment(incoming()) && (
+        isAdmin() || 
+        get(/databases/$(database)/documents/appointments/$(incoming().appointmentId)).data.userId == request.auth.uid
+      );
+      allow update: if isSignedIn() && isAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.userId == 'all' || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.userId == 'all' || isAdmin());
+      allow create: if isSignedIn() && isAdmin() && isValidNotification(incoming());
+      allow update: if isSignedIn() && (
+        isAdmin() || (
+          existing().userId == request.auth.uid && 
+          incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+        )
+      );
+    }
+
+    match /chat_messages/{messageId} {
+      allow get: if isSignedIn() && (resource.data.senderId == request.auth.uid || resource.data.recipientId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.senderId == request.auth.uid || resource.data.recipientId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidChatMessage(incoming()) && incoming().senderId == request.auth.uid;
+      allow update: if isSignedIn() && (
+        isAdmin() || (
+          existing().recipientId == request.auth.uid && 
+          incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+        )
+      );
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidReview(incoming()) && incoming().clientId == request.auth.uid;
+      allow update, delete: if isSignedIn() && (existing().clientId == request.auth.uid || isAdmin());
+    }
+
+    match /coupons/{couponCode} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isAdmin() && isValidCoupon(incoming());
+    }
+  }
+}

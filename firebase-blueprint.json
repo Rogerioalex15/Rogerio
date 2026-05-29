@@ -1,0 +1,207 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User accounts with system roles",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique user ID" },
+        "name": { "type": "string", "description": "Full name of the user" },
+        "email": { "type": "string", "format": "email", "description": "Email address" },
+        "phone": { "type": "string", "description": "Contact number" },
+        "photoURL": { "type": "string", "description": "Profile picture URL" },
+        "role": { "type": "string", "enum": ["client", "admin", "employee"], "description": "User access tier" },
+        "status": { "type": "string", "enum": ["active", "suspended"], "description": "User lifecycle status" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "lastLogin": { "type": "string", "format": "date-time", "description": "Last sign-in timestamp" }
+      },
+      "required": ["id", "name", "email", "role", "status", "createdAt"]
+    },
+    "ClientProfile": {
+      "title": "ClientProfile",
+      "description": "Supplementary profile data for clients linked to a user account",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique Client profile ID matching user ID" },
+        "userId": { "type": "string", "description": "Linked User identifier" },
+        "address": { "type": "string", "description": "Full street address" },
+        "city": { "type": "string", "description": "City" },
+        "state": { "type": "string", "description": "State" },
+        "postalCode": { "type": "string", "description": "CEP / Postal code" },
+        "cpf": { "type": "string", "description": "Tax Identification CPF number" },
+        "notes": { "type": "string", "description": "General customer observations" },
+        "loyaltyPoints": { "type": "number", "description": "Fidelidade points active in system" }
+      },
+      "required": ["id", "userId", "loyaltyPoints"]
+    },
+    "AdminProfile": {
+      "title": "AdminProfile",
+      "description": "Supplementary privileges and tracking for studio managers",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique Admin profile ID matching user ID" },
+        "userId": { "type": "string", "description": "Linked User identifier" },
+        "accessLevel": { "type": "string", "enum": ["owner", "manager", "support"], "description": "Administration permissions level" },
+        "jobTitle": { "type": "string", "description": "Job title or role" },
+        "grantedPermissions": { "type": "string", "description": "Comma-separated list or code tag of specific overrides" }
+      },
+      "required": ["id", "userId", "accessLevel"]
+    },
+    "Service": {
+      "title": "Service",
+      "description": "Premium service catalog offerings",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique service ID key" },
+        "name": { "type": "string", "description": "Display name of treatment" },
+        "description": { "type": "string", "description": "Description of procedure" },
+        "price": { "type": "number", "description": "Price of service in BRL" },
+        "category": { "type": "string", "enum": ["manicure", "pedicure", "alongamento", "blindagem", "all"], "description": "Treatment segment" },
+        "duration": { "type": "number", "description": "Estimated minutes required" },
+        "imageUrl": { "type": "string", "description": "High-quality display banner URL" },
+        "status": { "type": "string", "enum": ["active", "inactive"], "description": "Catalog availability" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Catalog registration date" }
+      },
+      "required": ["id", "name", "price", "category", "duration", "status"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Real-time client booking reservation",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique booking reference ID" },
+        "userId": { "type": "string", "description": "Client user reference identifier" },
+        "userName": { "type": "string", "description": "Name at booking" },
+        "userPhone": { "type": "string", "description": "Contact number for WhatsApp sync" },
+        "serviceId": { "type": "string", "description": "Target treatment ID" },
+        "serviceName": { "type": "string", "description": "Display name of treatment" },
+        "price": { "type": "number", "description": "Charged price after coupons/discounts" },
+        "date": { "type": "string", "format": "date", "description": "Target booking date YYYY-MM-DD" },
+        "time": { "type": "string", "description": "Target selection hour HH:MM" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "completed", "cancelled"], "description": "Lifecycle status" },
+        "paid": { "type": "boolean", "description": "Receipt billing clear state" },
+        "paymentMethod": { "type": "string", "enum": ["pix", "card", "cash"], "description": "Method of payment" },
+        "couponCode": { "type": "string", "description": "Discount coupon code applied" },
+        "notes": { "type": "string", "description": "Specific styling requests or allergies" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Submission date-time" }
+      },
+      "required": ["id", "userId", "userName", "userPhone", "serviceId", "serviceName", "price", "date", "time", "status", "paid"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Financial ledger record of automated receipt",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Receipt transaction reference" },
+        "appointmentId": { "type": "string", "description": "Booking reference linked" },
+        "paymentMethod": { "type": "string", "enum": ["pix", "card", "cash"], "description": "Source channel" },
+        "amount": { "type": "number", "description": "Amount paid in BRL" },
+        "status": { "type": "string", "enum": ["pending", "approved", "failed"], "description": "Transaction processing state" },
+        "receiptUrl": { "type": "string", "description": "Simulated or actual receipt verification image" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp" }
+      },
+      "required": ["id", "appointmentId", "paymentMethod", "amount", "status", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "App notification or broadcast item",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique notification identifier" },
+        "userId": { "type": "string", "description": "Target recipient UID or 'all' for broadcasts" },
+        "title": { "type": "string", "description": "Bold prompt heading" },
+        "message": { "type": "string", "description": "Detailed text content" },
+        "type": { "type": "string", "enum": ["booking", "payment", "system", "promotion"], "description": "Tag category" },
+        "read": { "type": "boolean", "description": "Lida flag check" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Dispatch timestamp" }
+      },
+      "required": ["id", "userId", "title", "message", "type", "read", "createdAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Real-time client/provider support message thread",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Message log marker" },
+        "senderId": { "type": "string", "description": "Sender user ID" },
+        "recipientId": { "type": "string", "description": "Recipient user ID" },
+        "message": { "type": "string", "description": "Body text" },
+        "fileUrl": { "type": "string", "description": "Optional media attachment" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Message dispatch timestamp" },
+        "read": { "type": "boolean", "description": "Read status toggle" }
+      },
+      "required": ["id", "senderId", "recipientId", "message", "read", "createdAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Public review or treatment feedback evaluation",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Feedback ID" },
+        "clientId": { "type": "string", "description": "Customer reviewer user path" },
+        "userName": { "type": "string", "description": "Reviewer screen name" },
+        "userAvatar": { "type": "string", "description": "Profile thumbnail url" },
+        "serviceName": { "type": "string", "description": "Service rated name" },
+        "rating": { "type": "number", "description": "Design star review scale (1 to 5)" },
+        "comment": { "type": "string", "description": "Comments or feedback" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Posting stamp" }
+      },
+      "required": ["id", "clientId", "userName", "rating", "comment", "createdAt"]
+    },
+    "Coupon": {
+      "title": "Coupon",
+      "description": "Promotional discount voucher codes",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "description": "Alpha-numeric voucher code uppercase unique identifier" },
+        "discountType": { "type": "string", "enum": ["fixed", "percent"], "description": "Calculation form" },
+        "value": { "type": "number", "description": "Discount value amount" },
+        "active": { "type": "boolean", "description": "Redeemable flag block" },
+        "minPurchase": { "type": "number", "description": "Required threshold amount" }
+      },
+      "required": ["code", "discountType", "value", "active"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Core identity references"
+    },
+    "/clients/{clientId}": {
+      "schema": "ClientProfile",
+      "description": "Private client specific records including CPFs & loyalty"
+    },
+    "/admins/{adminId}": {
+      "schema": "AdminProfile",
+      "description": "Privilege level descriptors for admin panel access verification"
+    },
+    "/services/{serviceId}": {
+      "schema": "Service",
+      "description": "Studio treatments catalog"
+    },
+    "/appointments/{appointmentId}": {
+      "schema": "Appointment",
+      "description": "Customer reservations and statuses"
+    },
+    "/payments/{paymentId}": {
+      "schema": "Payment",
+      "description": "Ledger of successful transaction receipts"
+    },
+    "/notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "Alert signals and marketing broadcasts"
+    },
+    "/chat_messages/{messageId}": {
+      "schema": "ChatMessage",
+      "description": "Instant live support communication documents"
+    },
+    "/reviews/{reviewId}": {
+      "schema": "Review",
+      "description": "Treatments feedback ratings"
+    },
+    "/coupons/{couponCode}": {
+      "schema": "Coupon",
+      "description": "Active systems discounts codes"
+    }
+  }
+}

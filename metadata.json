@@ -1,0 +1,6 @@
+{
+  "name": "Studio Larissa",
+  "description": "Aplicativo de agendamento online e gestão para manicure e nail design premium.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
